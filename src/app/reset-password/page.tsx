@@ -3,12 +3,36 @@ import { resetPasswordAction } from "@/app/actions";
 import { FormWithState } from "@/components/FormWithState";
 import { PasswordInput } from "@/components/PasswordInput";
 import { createClient } from "@/lib/supabase/server";
+import { hasSupabaseEnv } from "@/lib/supabase/env";
+
+export const dynamic = "force-dynamic";
 
 export default async function ResetPasswordPage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  if (!hasSupabaseEnv()) {
+    return (
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-28">
+        <h1 className="font-display text-5xl tracking-wide text-amber">
+          Setup needed
+        </h1>
+        <p className="mt-3 text-muted">
+          Supabase environment variables are missing. Add them in Vercel
+          Settings → Environment Variables, then redeploy.
+        </p>
+        <Link href="/" className="btn btn-primary mt-8 w-fit">
+          Back home
+        </Link>
+      </div>
+    );
+  }
+
+  let user = null;
+  try {
+    const supabase = await createClient();
+    const result = await supabase.auth.getUser();
+    user = result.data.user;
+  } catch {
+    user = null;
+  }
 
   if (!user) {
     return (
