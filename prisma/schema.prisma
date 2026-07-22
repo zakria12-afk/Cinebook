@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+/// App profile — id matches Supabase auth.users.id (UUID)
+model User {
+  id              String           @id @default(uuid())
+  name            String
+  email           String           @unique
+  phone           String           @default("")
+  image           String?
+  whatsappApiKey  String?
+  role            Role             @default(USER)
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  bookings        Booking[]
+  pendingBookings PendingBooking[]
+}
+
+model Movie {
+  id           String     @id @default(cuid())
+  title        String
+  description  String
+  posterUrl    String
+  durationMins Int
+  genre        String
+  rating       String
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  showtimes    Showtime[]
+}
+
+model Showtime {
+  id              String           @id @default(cuid())
+  movieId         String
+  movie           Movie            @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  startsAt        DateTime
+  hall            String
+  rows            Int              @default(8)
+  cols            Int              @default(10)
+  priceCents      Int
+  bookings        Booking[]
+  seats           BookedSeat[]
+  pendingBookings PendingBooking[]
+  pendingSeats    PendingSeat[]
+
+  @@index([movieId])
+  @@index([startsAt])
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  showtimeId String
+  showtime   Showtime      @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  phone      String        @default("")
+  totalCents Int
+  status     BookingStatus @default(CONFIRMED)
+  createdAt  DateTime      @default(now())
+  seats      BookedSeat[]
+
+  @@index([userId])
+  @@index([showtimeId])
+}
+
+model BookedSeat {
+  id         String   @id @default(cuid())
+  bookingId  String
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  showtimeId String
+  showtime   Showtime @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  seatLabel  String
+
+  @@unique([showtimeId, seatLabel])
+  @@index([bookingId])
+}
+
+/// Temporary booking awaiting WhatsApp OTP verification
+model PendingBooking {
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  showtimeId String
+  showtime   Showtime      @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  phone      String
+  seatsJson  String
+  totalCents Int
+  otpHash    String
+  attempts   Int           @default(0)
+  expiresAt  DateTime
+  createdAt  DateTime      @default(now())
+  holds      PendingSeat[]
+
+  @@index([userId])
+  @@index([showtimeId])
+  @@index([expiresAt])
+}
+
+model PendingSeat {
+  id               String         @id @default(cuid())
+  pendingBookingId String
+  pendingBooking   PendingBooking @relation(fields: [pendingBookingId], references: [id], onDelete: Cascade)
+  showtimeId       String
+  showtime         Showtime       @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  seatLabel        String
+
+  @@unique([showtimeId, seatLabel])
+  @@index([pendingBookingId])
+}
