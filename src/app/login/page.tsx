@@ -5,6 +5,8 @@ import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { PasswordInput } from "@/components/PasswordInput";
 import { isGoogleAuthEnabled } from "@/lib/google-auth";
 
+export const dynamic = "force-dynamic";
+
 type Props = { searchParams: Promise<{ callbackUrl?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {

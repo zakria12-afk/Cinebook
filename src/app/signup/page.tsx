@@ -6,6 +6,8 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { PhoneInput } from "@/components/PhoneInput";
 import { isGoogleAuthEnabled } from "@/lib/google-auth";
 
+export const dynamic = "force-dynamic";
+
 export default function SignupPage() {
   const googleOn = isGoogleAuthEnabled();
 

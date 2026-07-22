@@ -1,8 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { getSupabaseEnv } from "./env";
+import { getSupabaseEnv, hasSupabaseEnv } from "./env";
 
 export async function createClient() {
+  if (!hasSupabaseEnv()) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    );
+  }
   const { url, anonKey } = getSupabaseEnv();
   const cookieStore = await cookies();
 

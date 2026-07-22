@@ -2,9 +2,11 @@ import Link from "next/link";
 import { forgotPasswordAction } from "@/app/actions";
 import { FormWithState } from "@/components/FormWithState";
 
+export const dynamic = "force-dynamic";
+
 export default function ForgotPasswordPage() {
   return (
-    <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-28">
+    <div className="auth-panel mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-28">
       <h1 className="font-display text-5xl tracking-wide text-amber">
         Forgot password
       </h1>

@@ -1,8 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseEnv } from "./env";
+import { getSupabaseEnv, hasSupabaseEnv } from "./env";
 
 export async function updateSession(request: NextRequest) {
+  if (!hasSupabaseEnv()) {
+    return { user: null, supabaseResponse: NextResponse.next({ request }) };
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const { url, anonKey } = getSupabaseEnv();

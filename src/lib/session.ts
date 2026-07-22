@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { hasSupabaseEnv } from "@/lib/supabase/env";
 import { ensureAppUser, type AppUser } from "@/lib/users";
 
 export async function getOptionalUser(): Promise<AppUser | null> {
+  if (!hasSupabaseEnv()) return null;
   try {
     const supabase = await createClient();
     const {
@@ -12,8 +14,12 @@ export async function getOptionalUser(): Promise<AppUser | null> {
     return await ensureAppUser(user);
   } catch (e) {
     if (e instanceof Error && e.message === "ACCOUNT_DISABLED") {
-      const supabase = await createClient();
-      await supabase.auth.signOut();
+      try {
+        const supabase = await createClient();
+        await supabase.auth.signOut();
+      } catch {
+        // ignore
+      }
       return null;
     }
     return null;
