@@ -2,10 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  const movies = await prisma.movie.findMany({
+async function loadMovies() {
+  return prisma.movie.findMany({
     where: { isActive: true },
     orderBy: { createdAt: "desc" },
     include: {
@@ -16,9 +14,40 @@ export default async function HomePage() {
       },
     },
   });
+}
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  let movies: Awaited<ReturnType<typeof loadMovies>> = [];
+  let dbError = false;
+
+  try {
+    movies = await loadMovies();
+  } catch (err) {
+    console.error("[HomePage] database query failed:", err);
+    dbError = true;
+  }
 
   const featured = movies[0];
   const lineup = movies.slice(0, 8);
+
+  if (dbError) {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-5 text-center">
+        <p className="font-display text-5xl tracking-wide text-amber">
+          CINEBOOK
+        </p>
+        <h1 className="mt-6 text-xl text-fg">Database not connected</h1>
+        <p className="mt-3 text-muted">
+          Set <code className="text-amber">DATABASE_URL</code> and{" "}
+          <code className="text-amber">DIRECT_URL</code> in Vercel → Settings →
+          Environment Variables (copy from local{" "}
+          <code className="text-amber">.env</code>, no quotes), then Redeploy.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div>
