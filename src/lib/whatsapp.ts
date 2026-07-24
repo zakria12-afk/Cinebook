@@ -2,6 +2,10 @@ import {
   isPersonalWhatsAppReady,
   sendPersonalWhatsAppText,
 } from "@/lib/whatsapp-personal";
+import {
+  getRemoteWhatsAppBot,
+  remoteWhatsAppSend,
+} from "@/lib/whatsapp-remote";
 
 export const WHATSAPP_BOT_NUMBER =
   process.env.WHATSAPP_BOT_DISPLAY?.trim() || "+923113771195";
@@ -29,7 +33,7 @@ export function normalizeDisplayPhone(phone: string) {
 
 /**
  * Personal WhatsApp Web bot (no Meta Business registration).
- * Admin scans QR once with phone 03113771195.
+ * On Vercel, messages go to the Railway bot via WHATSAPP_BOT_URL.
  */
 export async function sendWhatsAppMessage(options: {
   to: string;
@@ -43,6 +47,21 @@ export async function sendWhatsAppMessage(options: {
       mode: "console",
       message: body,
       error: "No phone number",
+    };
+  }
+
+  if (getRemoteWhatsAppBot()) {
+    const result = await remoteWhatsAppSend({ to, body });
+    if (result.ok) {
+      return { sent: true, mode: "personal", message: body };
+    }
+    console.error("[WhatsApp] Remote bot send failed:", result.error);
+    console.log({ from: WHATSAPP_BOT_NUMBER, to, body });
+    return {
+      sent: false,
+      mode: "console",
+      message: body,
+      error: result.error,
     };
   }
 
@@ -61,7 +80,7 @@ export async function sendWhatsAppMessage(options: {
     };
   }
 
-  // Attempt restore if session files exist
+  // Attempt restore if session files exist (local only)
   const restored = await sendPersonalWhatsAppText({ to, body });
   if (restored.ok) {
     return { sent: true, mode: "personal", message: body };

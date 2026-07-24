@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WhatsAppInfoPage() {
   const user = await requireUser();
-  const bot = canSendWhatsApp();
+  const bot = await canSendWhatsApp();
 
   return (
     <div className="mx-auto w-full max-w-lg px-5 py-28 md:px-8">

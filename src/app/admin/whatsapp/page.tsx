@@ -14,8 +14,8 @@ export default async function AdminWhatsAppPage() {
       <h1 className="mt-6 font-display text-4xl tracking-wide">WhatsApp bot</h1>
       <p className="mt-2 max-w-2xl text-muted">
         Use your personal WhatsApp ({WHATSAPP_BOT_NUMBER}) as the CineBook bot —
-        no Business API signup. After linking, every customer gets OTP and
-        booking messages on their own number.
+        no Business API signup. The bot process runs on Railway; scan the QR here
+        once, then OTPs and booking messages go to every customer.
       </p>
       <WhatsAppLinkPanel />
     </div>

@@ -34,7 +34,7 @@ export default async function VerifyBookingPage({
   }
 
   const seats = JSON.parse(pending.seatsJson) as string[];
-  const bot = canSendWhatsApp();
+  const bot = await canSendWhatsApp();
 
   return (
     <OtpVerifyForm

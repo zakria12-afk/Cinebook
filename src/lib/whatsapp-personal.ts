@@ -36,7 +36,9 @@ function store(): Store {
 }
 
 function authDir() {
-  const dir = path.join(process.cwd(), "whatsapp-session");
+  const dir =
+    process.env.WHATSAPP_SESSION_DIR?.trim() ||
+    path.join(process.cwd(), "whatsapp-session");
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
