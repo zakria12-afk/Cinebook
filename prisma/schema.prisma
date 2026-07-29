@@ -67,19 +67,29 @@ model Showtime {
 }
 
 model Booking {
-  id         String        @id @default(cuid())
-  userId     String
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  showtimeId String
-  showtime   Showtime      @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
-  phone      String        @default("")
-  totalCents Int
-  status     BookingStatus @default(CONFIRMED)
-  createdAt  DateTime      @default(now())
-  seats      BookedSeat[]
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  showtimeId     String
+  showtime       Showtime      @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  phone          String        @default("")
+  totalCents     Int
+  /// Whole Pakistani rupees (totalCents / 100)
+  totalPkr       Int           @default(0)
+  status         BookingStatus @default(CONFIRMED)
+  paymentMethod  String        @default("EASYPAISA")
+  paymentAccount String        @default("03113771195")
+  /// Maps to existing DB column paymentTxnId if present
+  transactionId  String?       @map("paymentTxnId")
+  /// Legacy column kept so db push does not drop data
+  paymentStatus  String?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  seats          BookedSeat[]
 
   @@index([userId])
   @@index([showtimeId])
+  @@index([paidAt])
 }
 
 model BookedSeat {
@@ -94,21 +104,25 @@ model BookedSeat {
   @@index([bookingId])
 }
 
-/// Temporary booking awaiting WhatsApp OTP verification
+/// Temporary booking awaiting OTP then Easypaisa payment
 model PendingBooking {
-  id         String        @id @default(cuid())
-  userId     String
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  showtimeId String
-  showtime   Showtime      @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
-  phone      String
-  seatsJson  String
-  totalCents Int
-  otpHash    String
-  attempts   Int           @default(0)
-  expiresAt  DateTime
-  createdAt  DateTime      @default(now())
-  holds      PendingSeat[]
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  showtimeId      String
+  showtime        Showtime      @relation(fields: [showtimeId], references: [id], onDelete: Cascade)
+  phone           String
+  seatsJson       String
+  totalCents      Int
+  /// Whole Pakistani rupees (totalCents / 100)
+  totalPkr        Int           @default(0)
+  otpHash         String
+  attempts        Int           @default(0)
+  expiresAt       DateTime
+  otpVerifiedAt   DateTime?
+  paymentWaSent   Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  holds           PendingSeat[]
 
   @@index([userId])
   @@index([showtimeId])

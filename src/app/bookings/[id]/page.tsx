@@ -45,6 +45,8 @@ export default async function BookingConfirmationPage({
     seats,
     bookingId: booking.id,
     totalCents: booking.totalCents,
+    totalPkr: booking.totalPkr || undefined,
+    transactionId: booking.transactionId || undefined,
     userName: booking.user.name,
     theatreName: booking.showtime.hall,
   });
@@ -93,6 +95,13 @@ export default async function BookingConfirmationPage({
         <Row label="Seat Number(s)" value={seats.join(", ")} />
         <Row label="Booking ID" value={booking.id} />
         <Row label="Total Amount" value={formatMoney(booking.totalCents)} />
+        {booking.transactionId && (
+          <>
+            <Row label="Payment" value="Easypaisa — Paid" />
+            <Row label="Easypaisa account" value={booking.paymentAccount} />
+            <Row label="Transaction ID" value={booking.transactionId} />
+          </>
+        )}
         <Row
           label="Booking Status"
           value={booking.status === "CONFIRMED" ? "Confirmed" : booking.status}

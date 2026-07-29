@@ -15,9 +15,10 @@ import {
   normalizeDisplayPhone,
   sendBookingConfirmationWhatsApp,
   sendOtpWhatsApp,
+  sendPaymentInstructionWhatsApp,
   WHATSAPP_BOT_NUMBER,
 } from "@/lib/whatsapp";
-import { formatShowDate, formatShowTime } from "@/lib/utils";
+import { formatShowDate, formatShowTime, paisaToPkr } from "@/lib/utils";
 import {
   generateOtp,
   hashOtp,
@@ -26,6 +27,10 @@ import {
   otpExpiresAt,
   verifyOtpHash,
 } from "@/lib/otp";
+import {
+  easypaisaAccount,
+  paymentExpiresAt,
+} from "@/lib/payment";
 
 const signupSchema = z.object({
   name: z.string().min(2),
@@ -294,6 +299,7 @@ export async function requestBookingOtpAction(formData: FormData) {
   });
 
   const totalCents = seats.length * showtime.priceCents;
+  const totalPkr = paisaToPkr(totalCents);
   const otp = generateOtp();
   const otpHash = hashOtp(otp);
 
@@ -311,6 +317,7 @@ export async function requestBookingOtpAction(formData: FormData) {
           phone,
           seatsJson: JSON.stringify(seats),
           totalCents,
+          totalPkr,
           otpHash,
           expiresAt: otpExpiresAt(),
           holds: {
@@ -403,7 +410,62 @@ export async function verifyBookingOtpAction(
     };
   }
 
+  // OTP OK — hold seats for payment window (do not confirm yet)
+  await prisma.pendingBooking.update({
+    where: { id: pending.id },
+    data: {
+      otpVerifiedAt: new Date(),
+      expiresAt: paymentExpiresAt(),
+    },
+  });
+
+  revalidatePath(`/bookings/pay/${pending.id}`);
+  redirect(`/bookings/pay/${pending.id}`);
+}
+
+export async function submitEasypaisaPaymentAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser();
+  const pendingId = String(formData.get("pendingId") || "");
+  const transactionId = String(formData.get("transactionId") || "")
+    .trim()
+    .replace(/\s+/g, "");
+
+  if (transactionId.length < 5) {
+    return {
+      error: "Enter the Easypaisa Transaction ID from your payment receipt.",
+    };
+  }
+
+  const pending = await prisma.pendingBooking.findUnique({
+    where: { id: pendingId },
+    include: {
+      showtime: { include: { movie: true } },
+      user: true,
+    },
+  });
+
+  if (!pending || pending.userId !== user.id) {
+    return { error: "This booking request was not found." };
+  }
+
+  if (!pending.otpVerifiedAt) {
+    return { error: "Verify WhatsApp OTP before paying." };
+  }
+
+  if (isOtpExpired(pending.expiresAt)) {
+    await prisma.pendingBooking.delete({ where: { id: pending.id } });
+    return {
+      error: "Payment window expired. Go back and book again.",
+    };
+  }
+
   const seats = JSON.parse(pending.seatsJson) as string[];
+  const account = easypaisaAccount();
+  const totalPkr = pending.totalPkr || paisaToPkr(pending.totalCents);
+  const paidAt = new Date();
 
   let bookingId = "";
   try {
@@ -414,7 +476,13 @@ export async function verifyBookingOtpAction(
           showtimeId: pending.showtimeId,
           phone: pending.phone,
           totalCents: pending.totalCents,
+          totalPkr,
           status: "CONFIRMED",
+          paymentMethod: "EASYPAISA",
+          paymentAccount: account,
+          transactionId,
+          paymentStatus: "PAID",
+          paidAt,
         },
       });
 
@@ -446,14 +514,47 @@ export async function verifyBookingOtpAction(
     time: formatShowTime(pending.showtime.startsAt),
     seats,
     totalCents: pending.totalCents,
-    status: "Confirmed",
+    totalPkr,
+    transactionId,
+    status: "Confirmed — Paid via Easypaisa",
   });
 
   revalidatePath("/bookings");
+  revalidatePath("/admin/bookings");
   revalidatePath(`/showtimes/${pending.showtimeId}/seats`);
   redirect(
     `/bookings/${bookingId}?wa=${notify.sent ? "sent" : "pending"}&via=${notify.mode}`,
   );
+}
+
+export async function sendPendingPaymentInstructionAction(pendingId: string) {
+  const user = await requireUser();
+  const pending = await prisma.pendingBooking.findUnique({
+    where: { id: pendingId },
+    include: { showtime: { include: { movie: true } } },
+  });
+  if (!pending || pending.userId !== user.id) return { sent: false };
+  if (!pending.otpVerifiedAt) return { sent: false };
+  if (pending.paymentWaSent) return { sent: true };
+
+  const seats = JSON.parse(pending.seatsJson) as string[];
+  const totalPkr = pending.totalPkr || paisaToPkr(pending.totalCents);
+  const result = await sendPaymentInstructionWhatsApp({
+    to: pending.phone,
+    totalPkr,
+    account: easypaisaAccount(),
+    movieName: pending.showtime.movie.title,
+    seats,
+  });
+
+  if (result.sent) {
+    await prisma.pendingBooking.update({
+      where: { id: pendingId },
+      data: { paymentWaSent: true },
+    });
+  }
+
+  return { sent: result.sent };
 }
 
 export async function resendBookingOtpAction(formData: FormData) {

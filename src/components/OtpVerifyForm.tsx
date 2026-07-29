@@ -111,7 +111,7 @@ export function OtpVerifyForm({
           disabled={verifying}
           className="btn btn-primary mt-2 w-full"
         >
-          {verifying ? "Verifying…" : "Verify & confirm booking"}
+          {verifying ? "Verifying…" : "Verify & continue to payment"}
         </button>
       </form>
 

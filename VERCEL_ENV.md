@@ -10,6 +10,8 @@
 # DIRECT_URL                               | DIRECT_URL
 # NEXT_PUBLIC_SUPABASE_GOOGLE_ENABLED      | false
 # WHATSAPP_BOT_DISPLAY                     | +923113771195
+# EASYPAISA_ACCOUNT                        | 03113771195
+# EASYPAISA_ACCOUNT_NAME                   | CineBook
 # WHATSAPP_BOT_URL                         | https://YOUR-BOT.up.railway.app  (no trailing slash)
 # WHATSAPP_BOT_SECRET                      | same secret as Railway bot
 # APP_NAME                                 | CineBook

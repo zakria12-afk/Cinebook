@@ -1,13 +1,27 @@
+export function paisaToPkr(paisa: number) {
+  return Math.round(paisa / 100);
+}
+
+/** Ticket prices are stored as paisa (PKR × 100). */
 export function formatMoney(cents: number) {
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("en-PK", {
     style: "currency",
-    currency: "USD",
+    currency: "PKR",
+    maximumFractionDigits: 0,
   }).format(cents / 100);
+}
+
+export function formatPkr(rupees: number) {
+  return new Intl.NumberFormat("en-PK", {
+    style: "currency",
+    currency: "PKR",
+    maximumFractionDigits: 0,
+  }).format(rupees);
 }
 
 export function formatShowtime(date: Date | string) {
   const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en-PK", {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -18,7 +32,7 @@ export function formatShowtime(date: Date | string) {
 
 export function formatShowDate(date: Date | string) {
   const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en-PK", {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -28,7 +42,7 @@ export function formatShowDate(date: Date | string) {
 
 export function formatShowTime(date: Date | string) {
   const d = typeof date === "string" ? new Date(date) : date;
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en-PK", {
     hour: "numeric",
     minute: "2-digit",
   }).format(d);

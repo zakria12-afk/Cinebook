@@ -64,7 +64,7 @@ export default async function AdminShowtimesPage() {
           </div>
           <div className="field">
             <label className="label" htmlFor="price">
-              Price (USD)
+              Price (PKR)
             </label>
             <input
               id="price"

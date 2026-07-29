@@ -120,14 +120,17 @@ export type BookingConfirmationPayload = {
   time: string;
   seats: string[];
   totalCents: number;
+  totalPkr?: number;
+  transactionId?: string;
   status: string;
 };
 
 export function formatBookingConfirmationMessage(
   payload: BookingConfirmationPayload,
 ) {
-  const total = (payload.totalCents / 100).toFixed(2);
-  return [
+  const totalPkr =
+    payload.totalPkr ?? Math.round(payload.totalCents / 100);
+  const lines = [
     "Booking Confirmation",
     "",
     `Customer Name: ${payload.userName}`,
@@ -137,8 +140,34 @@ export function formatBookingConfirmationMessage(
     `Time: ${payload.time}`,
     `Seat Number(s): ${payload.seats.join(", ")}`,
     `Booking ID: ${payload.bookingId}`,
-    `Total Amount: $${total}`,
+    `Total Amount: Rs ${totalPkr}`,
     `Booking Status: ${payload.status}`,
+  ];
+  if (payload.transactionId) {
+    lines.push(`Easypaisa TID: ${payload.transactionId}`);
+  }
+  lines.push("", "— CineBook");
+  return lines.join("\n");
+}
+
+export function formatPaymentInstructionMessage(options: {
+  totalPkr: number;
+  account: string;
+  movieName: string;
+  seats: string[];
+}) {
+  return [
+    "CineBook — Complete payment",
+    "",
+    `Movie: ${options.movieName}`,
+    `Seats: ${options.seats.join(", ")}`,
+    `Amount to pay: Rs ${options.totalPkr}`,
+    "",
+    `Send Rs ${options.totalPkr} via Easypaisa to:`,
+    options.account,
+    "",
+    "You can pay from Easypaisa, JazzCash, or any bank transfer to this Easypaisa account.",
+    "After paying, open the payment page and enter your Transaction ID to get your ticket.",
     "",
     "— CineBook",
   ].join("\n");
@@ -151,6 +180,19 @@ export async function sendOtpWhatsApp(options: {
   return sendWhatsAppMessage({
     to: options.to,
     body: formatOtpWhatsAppMessage(options.otp),
+  });
+}
+
+export async function sendPaymentInstructionWhatsApp(options: {
+  to: string;
+  totalPkr: number;
+  account: string;
+  movieName: string;
+  seats: string[];
+}): Promise<WhatsAppResult> {
+  return sendWhatsAppMessage({
+    to: options.to,
+    body: formatPaymentInstructionMessage(options),
   });
 }
 
@@ -170,6 +212,8 @@ export function whatsappShareUrl(payload: {
   seats: string[];
   bookingId: string;
   totalCents: number;
+  totalPkr?: number;
+  transactionId?: string;
   userName?: string;
   theatreName?: string;
 }) {
@@ -183,6 +227,8 @@ export function whatsappShareUrl(payload: {
     time: "",
     seats: payload.seats,
     totalCents: payload.totalCents,
+    totalPkr: payload.totalPkr,
+    transactionId: payload.transactionId,
     status: "Confirmed",
   });
   const phone = normalizePhone(payload.to).replace(/^\+/, "");
